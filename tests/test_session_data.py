@@ -10,6 +10,7 @@ from neural_speed_academy.research.session_data import (
     build_dataset,
     write_csv,
 )
+from neural_speed_academy.config import USER_DATA_CONFIG
 from neural_speed_academy.repositories.user_repository import JsonUserRepository
 from neural_speed_academy.state import (
     PROFILE_SCHEMA_VERSION,
@@ -19,6 +20,11 @@ from neural_speed_academy.state import (
 
 
 class SessionDataTests(unittest.TestCase):
+    def test_repository_uses_configured_default_data_path(self):
+        repository = JsonUserRepository()
+
+        self.assertEqual(repository.file_path, USER_DATA_CONFIG["file_name"])
+
     def test_new_sessions_have_unique_ids_and_utc_timestamps(self):
         first = HistoryEntry.create("Schulte Grid", "25/26", {"errors": 1})
         second = HistoryEntry.create("Schulte Grid", "25/25")

@@ -8,6 +8,7 @@ import logging
 import os
 from typing import Optional
 
+from neural_speed_academy.config import USER_DATA_CONFIG
 from neural_speed_academy.state import PROFILE_SCHEMA_VERSION, UserProfile
 from neural_speed_academy.repositories.base import UserRepositoryInterface
 
