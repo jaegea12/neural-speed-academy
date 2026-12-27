@@ -20,6 +20,7 @@ from PyQt6.QtGui import QPainter, QPen, QColor, QFont, QPainterPath
 from neural_speed_academy.screens.base import BaseScreen, make_scroll_area
 from neural_speed_academy.theme import COLORS, make_qfont, font_css, btn_css, _UI_FONT
 from neural_speed_academy.i18n import tr, exercise_display_name
+from neural_speed_academy.state import schulte_accuracy_pct
 
 
 class _ConsistencyCalendar(QWidget):
@@ -434,9 +435,13 @@ class StatsScreen(BaseScreen):
         if exercise == "Schulte Grid":
             t = meta.get("duration_s")
             errs = meta.get("errors", 0)
-            if t:
-                primary = f"{t}s"
-            return primary, f"{errs} error{'s' if errs != 1 else ''}"
+            pct = schulte_accuracy_pct(meta, pct)
+            primary = tr("result.accuracy", pct=pct)
+            secondary = (
+                tr("result.schulte_time_errors", duration=t, errors=errs)
+                if t is not None else ""
+            )
+            return primary, secondary
 
         if exercise == "RAPID DECISION":
             t = meta.get("duration_s")

@@ -10,6 +10,23 @@ from datetime import datetime, timedelta
 from typing import Optional
 
 
+def schulte_accuracy_pct(
+    metadata: Optional[dict], fallback_pct: float = 0.0,
+) -> float:
+    """Return Schulte accuracy from completed cells and wrong clicks."""
+    if not metadata:
+        return fallback_pct
+    try:
+        cells = int(metadata["cells"])
+        errors = int(metadata.get("errors", 0))
+    except (KeyError, TypeError, ValueError):
+        return fallback_pct
+    attempts = cells + errors
+    if cells <= 0 or errors < 0 or attempts <= 0:
+        return fallback_pct
+    return round(cells / attempts * 100, 1)
+
+
 @dataclass
 class HistoryEntry:
     """A single exercise session record."""
@@ -236,8 +253,15 @@ class UserProfile:
         if total == 0:
             return False
         pct = min(round(score / total * 100, 1), 100.0)
+        if exercise == "Schulte Grid":
+            pct = schulte_accuracy_pct(metadata, pct)
         prev = self.personal_bests.get(exercise)
-        if prev is None or pct > prev.get("pct", 0):
+        prev_pct = prev.get("pct", 0) if prev else 0
+        if exercise == "Schulte Grid" and prev:
+            prev_pct = schulte_accuracy_pct(
+                prev.get("metadata"), prev_pct,
+            )
+        if prev is None or pct > prev_pct:
             entry = {
                 "score": score,
                 "total": total,

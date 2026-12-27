@@ -491,6 +491,8 @@
   "result.rounds": "Rondas: {rounds}",
   "result.completed": "Concluído: {done}/{total} alvos em {time}s",
   "result.grid_cleared": "Grelha concluída!",
+  "result.schulte_details": "Precisão: {accuracy}% | Tempo: {duration}s | Erros: {errors}",
+  "result.schulte_time_errors": "{duration}s | {errors} erros",
   "result.times_up": "Tempo esgotado!",
   "result.accuracy": "Precisão: {pct}%",
   "result.median_rt": "TR mediana: {ms} ms",

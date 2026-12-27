@@ -491,6 +491,8 @@
   "result.rounds": "Runden: {rounds}",
   "result.completed": "Abgeschlossen: {done}/{total} Ziele in {time}s",
   "result.grid_cleared": "Raster gelöst!",
+  "result.schulte_details": "Genauigkeit: {accuracy}% | Zeit: {duration}s | Fehler: {errors}",
+  "result.schulte_time_errors": "{duration}s | {errors} Fehler",
   "result.times_up": "Zeit abgelaufen!",
   "result.accuracy": "Genauigkeit: {pct}%",
   "result.median_rt": "Median RZ: {ms} ms",
