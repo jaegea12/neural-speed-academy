@@ -15,7 +15,6 @@ from PyQt6.QtWidgets import (
 from PyQt6.QtCore import Qt, QTimer
 
 from neural_speed_academy.theme import COLORS, make_qfont, font_css
-from neural_speed_academy.config import USER_DATA_CONFIG
 from neural_speed_academy.i18n import tr
 
 if TYPE_CHECKING:
@@ -232,8 +231,9 @@ class BaseExercise(QWidget):
                 user.add_history(
                     exercise=result.exercise_name,
                     result=result.score_string(),
-                    max_entries=USER_DATA_CONFIG["max_history_entries"],
                     metadata=result.metadata,
+                    score=result.score,
+                    total=result.total,
                 )
                 is_pb = user.update_personal_best(
                     result.exercise_name, result.score, result.total,

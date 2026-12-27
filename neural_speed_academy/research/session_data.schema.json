@@ -1,0 +1,133 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/jaegea12/neural-speed-academy/blob/main/neural_speed_academy/research/session_data.schema.json",
+  "title": "Neural Speed Academy Session Dataset",
+  "type": "object",
+  "required": [
+    "format",
+    "schema_version",
+    "app_version",
+    "exported_at",
+    "participant_id",
+    "sessions"
+  ],
+  "properties": {
+    "format": {
+      "const": "neural-speed-academy-session-data"
+    },
+    "schema_version": {
+      "const": 1
+    },
+    "app_version": {
+      "type": "string"
+    },
+    "exported_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "participant_id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "participant_label": {
+      "type": "string"
+    },
+    "profile_summary": {
+      "type": "object",
+      "required": ["xp", "level", "streak", "personal_bests"],
+      "properties": {
+        "xp": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "level": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "streak": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "personal_bests": {
+          "type": "object"
+        }
+      },
+      "additionalProperties": false
+    },
+    "sessions": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/session"
+      }
+    }
+  },
+  "additionalProperties": false,
+  "$defs": {
+    "session": {
+      "type": "object",
+      "required": [
+        "schema_version",
+        "session_id",
+        "participant_id",
+        "timestamp",
+        "local_timestamp",
+        "timestamp_timezone",
+        "timestamp_precision",
+        "exercise_id",
+        "exercise_name",
+        "score_value",
+        "score_total",
+        "result_label",
+        "metrics"
+      ],
+      "properties": {
+        "schema_version": {
+          "const": 1
+        },
+        "session_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "participant_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "timestamp": {
+          "type": "string",
+          "minLength": 1
+        },
+        "local_timestamp": {
+          "type": "string",
+          "minLength": 1
+        },
+        "timestamp_timezone": {
+          "enum": ["UTC", "offset", "unknown"]
+        },
+        "timestamp_precision": {
+          "enum": ["millisecond", "second", "minute", "unknown"]
+        },
+        "exercise_id": {
+          "type": "string",
+          "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+        },
+        "exercise_name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "score_value": {
+          "type": ["number", "null"]
+        },
+        "score_total": {
+          "type": ["number", "null"]
+        },
+        "result_label": {
+          "type": "string"
+        },
+        "metrics": {
+          "type": "object"
+        }
+      },
+      "additionalProperties": false
+    }
+  }
+}

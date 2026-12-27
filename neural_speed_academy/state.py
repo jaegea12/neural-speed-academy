@@ -5,9 +5,15 @@ Compatible with Python 3.10+.
 """
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass, field
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from typing import Optional
+from uuid import uuid4
+
+
+PROFILE_SCHEMA_VERSION = 2
+SESSION_DATA_SCHEMA_VERSION = 1
 
 
 def schulte_accuracy_pct(
@@ -34,24 +40,49 @@ class HistoryEntry:
     exercise: str
     result: str
     metadata: dict = field(default_factory=dict)
+    session_id: str = field(default_factory=lambda: str(uuid4()))
+    score: Optional[float] = None
+    total: Optional[float] = None
+    local_timestamp: Optional[str] = None
+
+    @property
+    def display_timestamp(self) -> str:
+        """Return a local-time display value without an offset suffix."""
+        value = self.local_timestamp or self.timestamp
+        if "T" in value and len(value) >= 16:
+            return value[:16].replace("T", " ")
+        return value
 
     @classmethod
     def create(cls, exercise: str, result: str,
-               metadata: Optional[dict] = None) -> HistoryEntry:
+               metadata: Optional[dict] = None,
+               score: Optional[float] = None,
+               total: Optional[float] = None) -> HistoryEntry:
         """Create a new history entry with current timestamp."""
+        local_now = datetime.now().astimezone()
         return cls(
-            timestamp=datetime.now().strftime("%Y-%m-%d %H:%M"),
+            timestamp=local_now.astimezone(timezone.utc).isoformat(
+                timespec="milliseconds"
+            ).replace("+00:00", "Z"),
+            local_timestamp=local_now.isoformat(timespec="milliseconds"),
             exercise=exercise,
             result=result,
             metadata=metadata or {},
+            score=score,
+            total=total,
         )
 
     def to_dict(self) -> dict:
         """Convert to dictionary for JSON serialization."""
         d = {
+            "session_id": self.session_id,
             "timestamp": self.timestamp,
             "exercise": self.exercise,
             "result": self.result,
+            "score": self.score,
+            "total": self.total,
+            "local_timestamp": self.local_timestamp,
+            "schema_version": SESSION_DATA_SCHEMA_VERSION,
         }
         if self.metadata:
             d["metadata"] = self.metadata
@@ -60,11 +91,31 @@ class HistoryEntry:
     @classmethod
     def from_dict(cls, data: dict) -> HistoryEntry:
         """Create from dictionary (JSON deserialization)."""
+        result = data.get("result", "")
+        score = data.get("score")
+        total = data.get("total")
+        if score is None or total is None:
+            match = re.fullmatch(
+                r"\s*(-?\d+(?:\.\d+)?)\s*/\s*(-?\d+(?:\.\d+)?)\s*",
+                result,
+            )
+            if match:
+                score = float(match.group(1))
+                total = float(match.group(2))
+                if score.is_integer():
+                    score = int(score)
+                if total.is_integer():
+                    total = int(total)
         return cls(
             timestamp=data.get("timestamp", ""),
             exercise=data.get("exercise", ""),
-            result=data.get("result", ""),
+            result=result,
             metadata=data.get("metadata", {}),
+            session_id=data.get("session_id") or str(uuid4()),
+            local_timestamp=data.get("local_timestamp")
+            or data.get("timestamp", ""),
+            score=score,
+            total=total,
         )
 
 
@@ -216,6 +267,7 @@ class UserProfile:
     sr_decks: list = field(default_factory=list)
     theme: str = ""  # empty = use global default
     font_scale: float = 0.0  # 0 = use global default
+    participant_id: str = field(default_factory=lambda: str(uuid4()))
 
     def __post_init__(self) -> None:
         if not self.last_login:
@@ -279,12 +331,17 @@ class UserProfile:
         self.xp += amount
 
     def add_history(self, exercise: str, result: str,
-                    max_entries: int = 50,
-                    metadata: Optional[dict] = None) -> None:
-        """Add a history entry, keeping only the most recent entries."""
-        entry = HistoryEntry.create(exercise, result, metadata)
+                    max_entries: Optional[int] = None,
+                    metadata: Optional[dict] = None,
+                    score: Optional[float] = None,
+                    total: Optional[float] = None) -> None:
+        """Add a session record; optionally cap history for legacy callers."""
+        entry = HistoryEntry.create(
+            exercise, result, metadata, score=score, total=total,
+        )
         self.history.insert(0, entry)
-        self.history = self.history[:max_entries]
+        if max_entries is not None:
+            self.history = self.history[:max_entries]
 
     def to_dict(self) -> dict:
         """Convert to dictionary for JSON serialization."""
@@ -292,7 +349,9 @@ class UserProfile:
         for k, v in self.path_progress.items():
             pp[k] = v.to_dict() if isinstance(v, PathProgress) else v
         d = {
+            "profile_schema_version": PROFILE_SCHEMA_VERSION,
             "name": self.name,
+            "participant_id": self.participant_id,
             "xp": self.xp,
             "streak": self.streak,
             "last_login": self.last_login,
@@ -323,11 +382,11 @@ class UserProfile:
                 parts = item.split(" | ")
                 if len(parts) >= 3:
                     result = parts[2].replace("Score: ", "")
-                    history.append(HistoryEntry(
-                        timestamp=parts[0],
-                        exercise=parts[1],
-                        result=result,
-                    ))
+                    history.append(HistoryEntry.from_dict({
+                        "timestamp": parts[0],
+                        "exercise": parts[1],
+                        "result": result,
+                    }))
         pp = {}
         for k, v in data.get("path_progress", {}).items():
             if isinstance(v, dict):
@@ -344,6 +403,7 @@ class UserProfile:
         
         return cls(
             name=data.get("name", ""),
+            participant_id=data.get("participant_id") or str(uuid4()),
             xp=data.get("xp", 0),
             streak=data.get("streak", 1),
             last_login=data.get("last_login", ""),

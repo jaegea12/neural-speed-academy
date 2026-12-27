@@ -78,7 +78,7 @@ In-app editor for creating custom slide sets with:
 - **Font scaling** — 6 steps from 80% to 150%, per-user preference
 - **Per-user profiles** — Individual theme, font scale, progress, and history with optional password protection
 - **Progress tracking** — Per-exercise trend charts, session history, personal bests, XP system, and 12-week consistency heatmap
-- **Data export** — CSV (Excel-compatible) and JSON with full exercise metadata; anonymization option for research use
+- **Data export** — Versioned JSON and one-session-per-row CSV exports; pseudonymous participant IDs and legacy timestamp precision are preserved explicitly
 - **Keyboard navigation** — Ctrl+Enter to start, number keys for answers, F11 for fullscreen toggle, Esc for navigation
 - **Responsive layout** — Scales to any screen size (tested on 1920×1080)
 - **Accessibility** — Focus indicators on all interactive elements, accessible names, WCAG AA contrast compliance
@@ -88,6 +88,14 @@ In-app editor for creating custom slide sets with:
 
 - Python ≥ 3.10
 - PyQt6 ≥ 6.5
+
+## Research data
+
+The versioned session-level export structure and field definitions are
+documented in
+[`neural_speed_academy/research/SESSION_DATA_FORMAT.md`](neural_speed_academy/research/SESSION_DATA_FORMAT.md).
+The JSON Schema is provided alongside it. Exports preserve exercise metrics
+currently recorded by the app; trial-level responses are not yet collected.
 
 ## 📁 Project Structure
 
