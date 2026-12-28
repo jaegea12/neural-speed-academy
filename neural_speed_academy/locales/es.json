@@ -85,6 +85,8 @@
   "rapid.decision.start": "INICIAR",
   "rapid.decision.ctrl_enter_to_start": "Ctrl+Enter para iniciar",
   "rapid.decision.score_0": "PUNTUACIÓN: 0",
+  "rapid.decision.last_none": "ÚLTIMO: —",
+  "rapid.decision.last": "ÚLTIMO: {color} {number}",
   "rapid.decision.u2716": "✖",
   "rapid.decision.close": "Cerrar",
   "reaction.time.guide": "GUÍA",

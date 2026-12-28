@@ -85,6 +85,8 @@
   "rapid.decision.start": "DÉMARRER",
   "rapid.decision.ctrl_enter_to_start": "Ctrl+Entrée pour démarrer",
   "rapid.decision.score_0": "SCORE : 0",
+  "rapid.decision.last_none": "DERNIER : —",
+  "rapid.decision.last": "DERNIER : {color} {number}",
   "rapid.decision.u2716": "✖",
   "rapid.decision.close": "Fermer",
   "reaction.time.guide": "GUIDE",

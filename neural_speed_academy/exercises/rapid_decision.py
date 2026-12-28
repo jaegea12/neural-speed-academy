@@ -62,6 +62,7 @@ class RapidDecisionGridExercise(BaseExercise):
         self._red_idx: int = 0
         self._blue_idx: int = 0
         self._next_color: str = "red"
+        self._last_alternating_button: QPushButton | None = None
 
     @property
     def name(self) -> str:
@@ -305,6 +306,7 @@ class RapidDecisionGridExercise(BaseExercise):
         self._score = 0
         self._buttons = {}
         self._start_time = time.monotonic()
+        self._last_alternating_button = None
 
         # Build target sequence based on mode
         all_nums = list(range(1, max_num + 1))
@@ -345,6 +347,12 @@ class RapidDecisionGridExercise(BaseExercise):
         self._lbl_target.setStyleSheet(f"color: {c['fg']};")
         stats.addWidget(self._lbl_target)
 
+        self._lbl_last_selection = QLabel(tr("rapid.decision.last_none"))
+        self._lbl_last_selection.setFont(make_qfont("btn_sm"))
+        self._lbl_last_selection.setStyleSheet(f"color: {c['muted']};")
+        self._lbl_last_selection.setVisible(self._mode == "alternating")
+        stats.addWidget(self._lbl_last_selection)
+
         stats.addStretch()
 
         self._lbl_score = QLabel(tr("rapid.decision.score_0"))
@@ -373,6 +381,8 @@ class RapidDecisionGridExercise(BaseExercise):
         stats.addWidget(exit_btn)
 
         self._layout.addLayout(stats)
+        if self._mode == "alternating":
+            self._update_alternating_target()
 
         # Rule hint
         hints = {
@@ -520,15 +530,11 @@ class RapidDecisionGridExercise(BaseExercise):
         self._lbl_score.setText(f"SCORE: {self._score}")
 
     def _on_click_alternating(self, value: int, button: QPushButton) -> None:
-        c = COLORS
         cfg = RAPID_DECISION_CONFIG
 
         if self._next_color == "red":
             if self._red_idx < len(self._red_targets) and value == self._red_targets[self._red_idx]:
-                button.setStyleSheet(
-                    f"QPushButton {{ background-color: {c['grid_solved']}; "
-                    f"color: {c['grid_text']}; border: 2px solid transparent; border-radius: 4px; }}"
-                )
+                self._mark_alternating_selection(value, button, "red")
                 button.setEnabled(False)
                 self._score += cfg["correct_points"]
                 self._red_idx += 1
@@ -543,10 +549,7 @@ class RapidDecisionGridExercise(BaseExercise):
                 self._wrong_click(button)
         else:
             if self._blue_idx < len(self._blue_targets) and value == self._blue_targets[self._blue_idx]:
-                button.setStyleSheet(
-                    f"QPushButton {{ background-color: {c['grid_solved']}; "
-                    f"color: {c['grid_text']}; border: 2px solid transparent; border-radius: 4px; }}"
-                )
+                self._mark_alternating_selection(value, button, "blue")
                 button.setEnabled(False)
                 self._score += cfg["correct_points"]
                 self._blue_idx += 1
@@ -561,6 +564,29 @@ class RapidDecisionGridExercise(BaseExercise):
                 self._wrong_click(button)
 
         self._lbl_score.setText(f"SCORE: {self._score}")
+
+    def _mark_alternating_selection(
+        self, value: int, button: QPushButton, color: str
+    ) -> None:
+        c = COLORS
+        if self._last_alternating_button is not None:
+            self._last_alternating_button.setStyleSheet(
+                f"QPushButton {{ background-color: {c['grid_solved']}; "
+                f"color: {c['grid_text']}; border: 2px solid transparent; "
+                f"border-radius: 4px; }}"
+            )
+
+        color_hex = "#ef4444" if color == "red" else "#3b82f6"
+        button.setStyleSheet(
+            f"QPushButton {{ background-color: {c['grid_solved']}; "
+            f"color: {c['grid_text']}; border: 4px solid {color_hex}; "
+            f"border-radius: 4px; }}"
+        )
+        self._last_alternating_button = button
+        self._lbl_last_selection.setText(
+            tr("rapid.decision.last", color=color.upper(), number=value)
+        )
+        self._lbl_last_selection.setStyleSheet(f"color: {color_hex};")
 
     def _update_alternating_target(self) -> None:
         c = COLORS
