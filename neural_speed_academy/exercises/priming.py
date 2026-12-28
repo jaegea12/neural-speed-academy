@@ -22,7 +22,7 @@ MODE_LABELS = {
     "saccade_expand": "EXPANDING SACCADES",
     "saccade_random": "RANDOM SACCADES",
     "pursuit_line": "SMOOTH PURSUIT \u2014 LINE",
-    "pursuit_circle": "SMOOTH PURSUIT \u2014 CIRCLE",
+    "pursuit_circle": "SMOOTH PURSUIT \u2014 ELLIPSE",
     "pursuit_figure8": "SMOOTH PURSUIT \u2014 FIGURE 8",
     "pursuit_wave": "SMOOTH PURSUIT \u2014 WAVE",
     "pursuit_lemniscate": "SMOOTH PURSUIT \u2014 LEMNISCATE",
@@ -102,6 +102,7 @@ class PrimingExercise(BaseExercise):
         self._dot.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self._dot.setFixedSize(40, 40)
         self._dot.move(400, 250)
+        self._dot.hide()
 
         if self.mode.startswith("saccade"):
             self._build_saccade_pattern()
@@ -161,6 +162,7 @@ class PrimingExercise(BaseExercise):
 
         x, y = self._pattern[self._pattern_idx]
         self._place_dot(x, y)
+        self._dot.show()
         self._pattern_idx += 1
         pct = int(self._pattern_idx / len(self._pattern) * 100)
         self._lbl_progress.setText(f"{pct}%")
@@ -182,6 +184,7 @@ class PrimingExercise(BaseExercise):
         if not self._running:
             return
         self._place_dot(*self._pursuit_position(0.0))
+        self._dot.show()
         self._pursuit_started_at = time.monotonic()
         self._pursuit_timer.start(self._frame_ms)
 

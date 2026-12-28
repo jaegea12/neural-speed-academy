@@ -1476,7 +1476,7 @@ TRAINING_PATHS = {
             ("schulte", "Schulte Grid", {}),
             ("flash", "Flash: 3-4 Digits", {"low": 3, "high": 4, "rounds": 10}),
             ("eyespan", "Eye-Span: Narrow 30%", {"mode": "h", "width": 30, "low": 2, "high": 2, "rounds": 10}),
-            ("priming", "Eye Priming: Smooth Pursuit Circle", {"mode": "pursuit_circle", "cycles": 10}),
+            ("priming", "Eye Priming: Smooth Pursuit Ellipse", {"mode": "pursuit_circle", "cycles": 10}),
             ("flash", "Flash: 4 Digits Fixed", {"digits": 4, "rounds": 10}),
             ("eyespan", "Eye-Span: Horizontal 40%", {"mode": "h", "width": 40, "low": 2, "high": 2, "rounds": 10}),
             ("pacer", "Pacer & Quiz: Comprehension Check", {}),
@@ -1696,7 +1696,7 @@ TRAINING_PATHS = {
         "category": "visual",
         "description": "Track moving objects and process fast visual stimuli",
         "steps": [
-            ("priming", "Eye Priming: Smooth Pursuit Circle", {"mode": "pursuit_circle", "cycles": 10}),
+            ("priming", "Eye Priming: Smooth Pursuit Ellipse", {"mode": "pursuit_circle", "cycles": 10}),
             ("mot", "MOT: 3 Targets · 6s", {"targets": 3, "duration": 6}),
             ("peripheral_flash", "Peripheral Flash", {}),
             ("priming", "Eye Priming: Figure-8 Pursuit", {"mode": "pursuit_figure8", "cycles": 12}),
