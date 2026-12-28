@@ -151,7 +151,8 @@ class BaseMenuScreen(BaseScreen):
             left.addWidget(btn)
             self._tp_preset_buttons.append(btn)
 
-        left.addStretch()
+        if not center_content:
+            left.addStretch()
         columns.addLayout(left, left_stretch)
 
         # ── Right panel: adjustable parameters ──
@@ -202,7 +203,8 @@ class BaseMenuScreen(BaseScreen):
         )
         right.addWidget(start_btn, alignment=Qt.AlignmentFlag.AlignCenter)
 
-        right.addStretch()
+        if not center_content:
+            right.addStretch()
         columns.addLayout(right, right_stretch)
 
         cl.addLayout(columns)
