@@ -78,6 +78,7 @@ class PacerExercise(BaseExercise):
         super().__init__(navigator, parent)
         self._source_text: str = ""
         self._words: list[str] = []
+        self._joined_text: str = ""
         # Each step: (char_start, char_end, group_start, group_end)
         # group_start/group_end define the vertical extent for the overlay
         self._steps: list[tuple[int, int, int, int]] = []
@@ -444,6 +445,7 @@ class PacerExercise(BaseExercise):
 
         self._source_text = text
         self._words = words
+        self._joined_text = " ".join(words)
         self._wpm_target = wpm
         self._mode = mode
 
@@ -534,8 +536,7 @@ class PacerExercise(BaseExercise):
         hl_color.setAlpha(140)
         self._reader.set_highlight_color(hl_color)
 
-        joined = " ".join(words)
-        self._reader.setPlainText(joined)
+        self._reader.setPlainText(self._joined_text)
 
         self._layout.addWidget(
             self._reader, 1, Qt.AlignmentFlag.AlignCenter
@@ -545,7 +546,7 @@ class PacerExercise(BaseExercise):
         QTimer.singleShot(250, self._build_and_start)
 
     def _build_and_start(self) -> None:
-        joined = " ".join(self._words)
+        joined = self._joined_text
         self._steps = self._build_steps(
             joined, self._words, self._mode
         )
@@ -783,8 +784,7 @@ class PacerExercise(BaseExercise):
         self._progress_bar.setValue(pct)
 
         # Update live WPM
-        joined = " ".join(self._words)
-        self._words_shown += len(joined[start:end].split())
+        self._words_shown += len(self._joined_text[start:end].split())
         elapsed = time.monotonic() - self._start_time
         if elapsed > 0.5:
             live_wpm = int(self._words_shown / (elapsed / 60))
