@@ -6,9 +6,10 @@ from __future__ import annotations
 
 import math
 import random
+import time
 
 from PyQt6.QtWidgets import QWidget, QVBoxLayout, QLabel, QPushButton
-from PyQt6.QtCore import Qt
+from PyQt6.QtCore import Qt, QTimer
 
 from neural_speed_academy.exercises.base import BaseExercise
 from neural_speed_academy.theme import COLORS, make_qfont
@@ -38,12 +39,13 @@ class PrimingExercise(BaseExercise):
         self.delay: int = 600
         self._pattern: list = []
         self._pattern_idx: int = 0
-        self._t: float = 0.0
-        self._dt: float = 0.0
-        self._pursuit_steps: int = 0
-        self._pursuit_step: int = 0
-        self._frame_ms: int = 20
+        self._pursuit_started_at: float = 0.0
+        self._last_pursuit_pct: int = -1
+        self._frame_ms: int = 16
         self._cycles: int = 3
+        self._pursuit_timer = QTimer(self)
+        self._pursuit_timer.setTimerType(Qt.TimerType.PreciseTimer)
+        self._pursuit_timer.timeout.connect(self._pursuit_step_fn)
 
     @property
     def name(self) -> str:
@@ -106,7 +108,7 @@ class PrimingExercise(BaseExercise):
             self._after(500, self._saccade_step)
         elif self.mode.startswith("pursuit"):
             self._init_pursuit()
-            self._after(500, self._pursuit_step_fn)
+            self._after(500, self._start_pursuit_animation)
 
     def _place_dot(self, relx: float, rely: float) -> None:
         w = self._canvas.width()
@@ -167,17 +169,21 @@ class PrimingExercise(BaseExercise):
     # --- Smooth pursuit modes ---
 
     def _init_pursuit(self) -> None:
-        # #win — 20ms timer may jitter due to default 15.6ms resolution
-        self._frame_ms = 20
-        total_ms = int(self.duration_s * 1000)
-        self._pursuit_steps = total_ms // self._frame_ms
-        self._pursuit_step = 0
-        self._dt = 1.0 / max(self._pursuit_steps, 1)
-        self._t = 0.0
+        self._pursuit_timer.stop()
+        if self._pursuit_timer not in self._timers:
+            self._timers.append(self._pursuit_timer)
+        self._last_pursuit_pct = -1
         if self._requested_cycles > 0:
             self._cycles = self._requested_cycles
         else:
             self._cycles = max(int(self.duration_s / 4), 2)
+
+    def _start_pursuit_animation(self) -> None:
+        if not self._running:
+            return
+        self._place_dot(*self._pursuit_position(0.0))
+        self._pursuit_started_at = time.monotonic()
+        self._pursuit_timer.start(self._frame_ms)
 
     def _pursuit_position(self, t: float) -> tuple:
         c = self._cycles
@@ -214,18 +220,21 @@ class PrimingExercise(BaseExercise):
 
     def _pursuit_step_fn(self) -> None:
         if not self._running:
+            self._pursuit_timer.stop()
             return
-        if self._pursuit_step >= self._pursuit_steps:
+        elapsed = time.monotonic() - self._pursuit_started_at
+        if elapsed >= self.duration_s:
+            self._pursuit_timer.stop()
             self._complete_exercise()
             return
 
-        x, y = self._pursuit_position(self._t)
+        t = elapsed / self.duration_s
+        x, y = self._pursuit_position(t)
         self._place_dot(x, y)
-        self._t += self._dt
-        self._pursuit_step += 1
-        pct = int(self._pursuit_step / self._pursuit_steps * 100)
-        self._lbl_progress.setText(f"{pct}%")
-        self._after(self._frame_ms, self._pursuit_step_fn)
+        pct = int(t * 100)
+        if pct != self._last_pursuit_pct:
+            self._lbl_progress.setText(f"{pct}%")
+            self._last_pursuit_pct = pct
 
     # --- Completion ---
 
