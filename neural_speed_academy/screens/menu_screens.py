@@ -78,13 +78,17 @@ class BaseMenuScreen(BaseScreen):
         self.add_nav_bar()
 
         scroll, container, cl = make_scroll_area(self._layout)
+        scroll_alignment = Qt.AlignmentFlag.AlignLeft
         if content_max_width is not None:
             container.setMaximumWidth(content_max_width)
-            scroll.setAlignment(Qt.AlignmentFlag.AlignHCenter)
+            scroll_alignment = Qt.AlignmentFlag.AlignHCenter
         if center_content:
+            scroll_alignment |= Qt.AlignmentFlag.AlignVCenter
             cl.setAlignment(
                 Qt.AlignmentFlag.AlignHCenter | Qt.AlignmentFlag.AlignVCenter
             )
+        if content_max_width is not None or center_content:
+            scroll.setAlignment(scroll_alignment)
         cl.setContentsMargins(30, 20, 30, 20)
         cl.setSpacing(10)
 
