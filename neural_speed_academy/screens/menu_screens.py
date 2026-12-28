@@ -44,6 +44,11 @@ class BaseMenuScreen(BaseScreen):
         left_stretch: int = 1,
         right_stretch: int = 1,
         subtitle: str | None = None,
+        content_max_width: int | None = None,
+        center_content: bool = False,
+        column_spacing: int = 40,
+        preset_button_height: int = 38,
+        option_button_height: int = 36,
     ) -> None:
         """Build a two-panel config screen.
 
@@ -60,6 +65,11 @@ class BaseMenuScreen(BaseScreen):
             default_preset: Index of the initially selected preset.
             left_stretch: Stretch factor for the left panel.
             right_stretch: Stretch factor for the right panel.
+            content_max_width: Optional maximum width for the menu content.
+            center_content: Center content when it is shorter than the viewport.
+            column_spacing: Gap between the two panels.
+            preset_button_height: Height of each left-panel choice.
+            option_button_height: Height of each right-panel choice.
         """
         from neural_speed_academy.screens.base import make_scroll_area
 
@@ -68,6 +78,13 @@ class BaseMenuScreen(BaseScreen):
         self.add_nav_bar()
 
         scroll, container, cl = make_scroll_area(self._layout)
+        if content_max_width is not None:
+            container.setMaximumWidth(content_max_width)
+            scroll.setAlignment(Qt.AlignmentFlag.AlignHCenter)
+        if center_content:
+            cl.setAlignment(
+                Qt.AlignmentFlag.AlignHCenter | Qt.AlignmentFlag.AlignVCenter
+            )
         cl.setContentsMargins(30, 20, 30, 20)
         cl.setSpacing(10)
 
@@ -101,7 +118,7 @@ class BaseMenuScreen(BaseScreen):
 
         # Two-column layout
         columns = QHBoxLayout()
-        columns.setSpacing(40)
+        columns.setSpacing(column_spacing)
         columns.setContentsMargins(20, 0, 20, 0)
 
         # ── Left panel: presets ──
@@ -122,7 +139,7 @@ class BaseMenuScreen(BaseScreen):
             color_key = self._difficulty_color(i, len(presets))
             btn = QPushButton(preset_label)
             btn.setFont(make_qfont("menu_btn"))
-            btn.setFixedHeight(38)
+            btn.setFixedHeight(preset_button_height)
             btn.setCursor(Qt.CursorShape.PointingHandCursor)
             btn.clicked.connect(
                 lambda _, idx=i: self._tp_select_preset(idx)
@@ -154,7 +171,7 @@ class BaseMenuScreen(BaseScreen):
             for opt_label, opt_value in options:
                 btn = QPushButton(opt_label)
                 btn.setFont(make_qfont("btn_sm"))
-                btn.setFixedHeight(36)
+                btn.setFixedHeight(option_button_height)
                 btn.setCursor(Qt.CursorShape.PointingHandCursor)
                 btn.clicked.connect(
                     lambda _, k=param_key, v=opt_value: self._tp_select_param(k, v)
@@ -185,7 +202,8 @@ class BaseMenuScreen(BaseScreen):
         columns.addLayout(right, right_stretch)
 
         cl.addLayout(columns)
-        cl.addStretch()
+        if not center_content:
+            cl.addStretch()
 
         # Restore last-used config or fall back to default preset
         saved = theme_manager.get_exercise_config(type(self).__name__)
@@ -1146,6 +1164,11 @@ class SplitAttentionMenuScreen(BaseMenuScreen):
                 ], 15),
             ],
             default_preset=1,
+            content_max_width=1500,
+            center_content=True,
+            column_spacing=32,
+            preset_button_height=42,
+            option_button_height=42,
         )
 
     def _tp_launch(self, exercise_cls) -> None:
