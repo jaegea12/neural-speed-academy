@@ -23,6 +23,12 @@ def schulte_accuracy_pct(
     if not metadata:
         return fallback_pct
     try:
+        recorded_pct = float(metadata["accuracy_pct"])
+    except (KeyError, TypeError, ValueError):
+        recorded_pct = None
+    if recorded_pct is not None and 0 <= recorded_pct <= 100:
+        return round(recorded_pct, 1)
+    try:
         cells = int(metadata["cells"])
         errors = int(metadata.get("errors", 0))
     except (KeyError, TypeError, ValueError):
@@ -31,6 +37,25 @@ def schulte_accuracy_pct(
     if cells <= 0 or errors < 0 or attempts <= 0:
         return fallback_pct
     return round(cells / attempts * 100, 1)
+
+
+def history_accuracy_pct(
+    exercise: str, result: str, metadata: Optional[dict] = None,
+) -> Optional[float]:
+    """Return an accuracy percentage for a history record, if available."""
+    match = re.match(
+        r"\s*(-?\d+(?:\.\d+)?)\s*/\s*(-?\d+(?:\.\d+)?)",
+        result,
+    )
+    if not match:
+        return None
+    score, total = float(match.group(1)), float(match.group(2))
+    if total <= 0:
+        return None
+    fallback_pct = min(score / total * 100, 100.0)
+    if exercise == "Schulte Grid":
+        return schulte_accuracy_pct(metadata, fallback_pct)
+    return fallback_pct
 
 
 @dataclass

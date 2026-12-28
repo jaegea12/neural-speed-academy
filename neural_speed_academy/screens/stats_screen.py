@@ -19,7 +19,7 @@ from PyQt6.QtGui import QPainter, QPen, QColor, QFont, QPainterPath
 from neural_speed_academy.screens.base import BaseScreen, make_scroll_area
 from neural_speed_academy.theme import COLORS, make_qfont, font_css, btn_css, _UI_FONT
 from neural_speed_academy.i18n import tr, exercise_display_name
-from neural_speed_academy.state import schulte_accuracy_pct
+from neural_speed_academy.state import history_accuracy_pct, schulte_accuracy_pct
 from neural_speed_academy.research.session_data import build_dataset, write_csv
 
 
@@ -524,13 +524,11 @@ class StatsScreen(BaseScreen):
         scored: list[tuple[str, str, float]] = []  # (date, exercise, pct)
         by_exercise: dict[str, list[float]] = {}
         for entry in user.history:
-            m = re.match(r"(\d+)/(\d+)", entry.result)
-            if not m:
+            pct = history_accuracy_pct(
+                entry.exercise, entry.result, entry.metadata,
+            )
+            if pct is None:
                 continue
-            s, t = int(m.group(1)), int(m.group(2))
-            if t == 0:
-                continue
-            pct = min(s / t * 100, 100.0)
             date_part = entry.display_timestamp[:10]
             scored.append((date_part, entry.exercise, pct))
             by_exercise.setdefault(entry.exercise, []).append(pct)
@@ -696,11 +694,11 @@ class StatsScreen(BaseScreen):
         # Group history by exercise, preserving chronological order (oldest first)
         exercises: dict[str, list[tuple[str, float]]] = {}
         for entry in reversed(user.history):
-            m = re.match(r"(\d+)/(\d+)", entry.result)
-            if not m:
+            pct = history_accuracy_pct(
+                entry.exercise, entry.result, entry.metadata,
+            )
+            if pct is None:
                 continue
-            score, total = int(m.group(1)), int(m.group(2))
-            pct = min(score / total * 100, 100.0) if total > 0 else 0
             exercises.setdefault(entry.exercise, []).append(
                 (entry.display_timestamp, pct)
             )

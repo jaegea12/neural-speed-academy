@@ -1,6 +1,10 @@
 import unittest
 
-from neural_speed_academy.state import UserProfile, schulte_accuracy_pct
+from neural_speed_academy.state import (
+    UserProfile,
+    history_accuracy_pct,
+    schulte_accuracy_pct,
+)
 
 
 class SchulteAccuracyTests(unittest.TestCase):
@@ -8,6 +12,40 @@ class SchulteAccuracyTests(unittest.TestCase):
         self.assertEqual(
             schulte_accuracy_pct({"cells": 25, "errors": 3}),
             89.3,
+        )
+
+    def test_history_accuracy_uses_stored_schulte_accuracy(self):
+        self.assertEqual(
+            history_accuracy_pct(
+                "Schulte Grid",
+                "25/25",
+                {"cells": 25, "errors": 3},
+            ),
+            89.3,
+        )
+
+    def test_history_accuracy_prefers_explicit_schulte_percentage(self):
+        self.assertEqual(
+            history_accuracy_pct(
+                "Schulte Grid",
+                "25/25",
+                {"accuracy_pct": 88.5, "cells": 25, "errors": 3},
+            ),
+            88.5,
+        )
+
+    def test_history_accuracy_falls_back_when_legacy_metrics_are_missing(self):
+        self.assertEqual(
+            history_accuracy_pct("Schulte Grid", "25/25"),
+            100.0,
+        )
+
+    def test_history_accuracy_keeps_other_exercise_score_behavior(self):
+        self.assertEqual(
+            history_accuracy_pct(
+                "Flash Numbers", "8/10", {"accuracy_pct": 50},
+            ),
+            80.0,
         )
 
     def test_legacy_personal_best_is_compared_using_accuracy(self):
