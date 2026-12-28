@@ -162,10 +162,12 @@ class SchulteExercise(BaseExercise):
         grid_size = theme_manager.schulte_grid_size
         elapsed = round(time.monotonic() - self._start_time, 1)
         completed = self.target - 1  # cells successfully found
+        attempts = completed + self._errors
+        accuracy_pct = round(completed / attempts * 100, 1) if attempts else 0
         result = ExerciseResult(
             exercise_name=self.name,
             score=completed,
-            total=self.max_num,
+            total=attempts,
             xp_gained=max(self.score, 0),
             metadata={
                 "grid_size": grid_size,
@@ -173,9 +175,16 @@ class SchulteExercise(BaseExercise):
                 "points": self.score,
                 "errors": self._errors,
                 "duration_s": elapsed,
+                "accuracy_pct": accuracy_pct,
             },
         )
         is_pb = self.complete(result)
         self.show_result_screen(
-            result, is_personal_best=is_pb, details=tr("result.grid_cleared")
+            result, is_personal_best=is_pb,
+            details=tr(
+                "result.schulte_details",
+                accuracy=accuracy_pct,
+                duration=elapsed,
+                errors=self._errors,
+            ),
         )

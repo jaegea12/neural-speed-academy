@@ -141,7 +141,7 @@ class DashboardScreen(BaseScreen):
             last = user.history[0]
             last_text = tr("dashboard.last_session_info",
                 exercise=exercise_display_name(last.exercise),
-                result=last.result, timestamp=last.timestamp)
+                result=last.result, timestamp=last.display_timestamp)
         last_lbl = QLabel(last_text)
         last_lbl.setFont(make_qfont("btn_sm"))
         last_lbl.setStyleSheet(f"color: {c['muted']};")

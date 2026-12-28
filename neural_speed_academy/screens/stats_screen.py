@@ -3,7 +3,6 @@ Stats/Analytics screen showing user performance data.
 """
 from __future__ import annotations
 
-import csv
 import json
 import os
 import re
@@ -20,6 +19,8 @@ from PyQt6.QtGui import QPainter, QPen, QColor, QFont, QPainterPath
 from neural_speed_academy.screens.base import BaseScreen, make_scroll_area
 from neural_speed_academy.theme import COLORS, make_qfont, font_css, btn_css, _UI_FONT
 from neural_speed_academy.i18n import tr, exercise_display_name
+from neural_speed_academy.state import history_accuracy_pct, schulte_accuracy_pct
+from neural_speed_academy.research.session_data import build_dataset, write_csv
 
 
 class _ConsistencyCalendar(QWidget):
@@ -381,7 +382,7 @@ class StatsScreen(BaseScreen):
         active_dates: set[str] = set()
         first_date: str | None = None
         for entry in user.history:
-            date_part = entry.timestamp[:10]
+            date_part = entry.display_timestamp[:10]
             if len(date_part) == 10:
                 active_dates.add(date_part)
                 if first_date is None or date_part < first_date:
@@ -434,9 +435,13 @@ class StatsScreen(BaseScreen):
         if exercise == "Schulte Grid":
             t = meta.get("duration_s")
             errs = meta.get("errors", 0)
-            if t:
-                primary = f"{t}s"
-            return primary, f"{errs} error{'s' if errs != 1 else ''}"
+            pct = schulte_accuracy_pct(meta, pct)
+            primary = tr("result.accuracy", pct=pct)
+            secondary = (
+                tr("result.schulte_time_errors", duration=t, errors=errs)
+                if t is not None else ""
+            )
+            return primary, secondary
 
         if exercise == "RAPID DECISION":
             t = meta.get("duration_s")
@@ -519,14 +524,12 @@ class StatsScreen(BaseScreen):
         scored: list[tuple[str, str, float]] = []  # (date, exercise, pct)
         by_exercise: dict[str, list[float]] = {}
         for entry in user.history:
-            m = re.match(r"(\d+)/(\d+)", entry.result)
-            if not m:
+            pct = history_accuracy_pct(
+                entry.exercise, entry.result, entry.metadata,
+            )
+            if pct is None:
                 continue
-            s, t = int(m.group(1)), int(m.group(2))
-            if t == 0:
-                continue
-            pct = min(s / t * 100, 100.0)
-            date_part = entry.timestamp[:10]
+            date_part = entry.display_timestamp[:10]
             scored.append((date_part, entry.exercise, pct))
             by_exercise.setdefault(entry.exercise, []).append(pct)
 
@@ -691,13 +694,13 @@ class StatsScreen(BaseScreen):
         # Group history by exercise, preserving chronological order (oldest first)
         exercises: dict[str, list[tuple[str, float]]] = {}
         for entry in reversed(user.history):
-            m = re.match(r"(\d+)/(\d+)", entry.result)
-            if not m:
+            pct = history_accuracy_pct(
+                entry.exercise, entry.result, entry.metadata,
+            )
+            if pct is None:
                 continue
-            score, total = int(m.group(1)), int(m.group(2))
-            pct = min(score / total * 100, 100.0) if total > 0 else 0
             exercises.setdefault(entry.exercise, []).append(
-                (entry.timestamp, pct)
+                (entry.display_timestamp, pct)
             )
 
         if not exercises:
@@ -820,7 +823,7 @@ class StatsScreen(BaseScreen):
         table.setShowGrid(False)
 
         for i, entry in enumerate(user.history):
-            table.setItem(i, 0, QTableWidgetItem(entry.timestamp))
+            table.setItem(i, 0, QTableWidgetItem(entry.display_timestamp))
             table.setItem(i, 1, QTableWidgetItem(exercise_display_name(entry.exercise)))
             table.setItem(i, 2, QTableWidgetItem(entry.result))
 
@@ -879,22 +882,10 @@ class StatsScreen(BaseScreen):
         layout.addLayout(row)
 
     def _export_name(self, user) -> str:
-        """Return display name or anonymized participant ID."""
+        """Return display name or stable random participant ID."""
         if self._anon_check.isChecked():
-            import hashlib
-            h = hashlib.sha256(user.name.encode()).hexdigest()[:8]
-            return f"P-{h.upper()}"
+            return f"P-{user.participant_id[:8].upper()}"
         return user.name
-
-    @staticmethod
-    def _collect_metadata_keys(history) -> list[str]:
-        """Gather all unique metadata keys across history entries."""
-        keys: dict[str, None] = {}
-        for entry in history:
-            if entry.metadata:
-                for k in entry.metadata:
-                    keys[k] = None
-        return list(keys)
 
     def _export_csv(self, user) -> None:
         if not user.history:
@@ -914,49 +905,32 @@ class StatsScreen(BaseScreen):
         if not path:
             return
         try:
-            meta_keys = self._collect_metadata_keys(user.history)
+            dataset = build_dataset(
+                participant_id=user.participant_id,
+                participant_label=(
+                    None if self._anon_check.isChecked() else user.name
+                ),
+                history=user.history,
+                profile_summary={
+                    "xp": user.xp,
+                    "level": user.xp // 1000 + 1,
+                    "streak": user.streak,
+                    "personal_bests": user.personal_bests,
+                },
+            )
             with open(path, "w", newline="", encoding="utf-8") as f:
-                writer = csv.writer(f)
-                # Header
-                writer.writerow(
-                    ["Participant", "Timestamp", "Exercise", "Result"]
-                    + [f"meta_{k}" for k in meta_keys]
-                )
-                for entry in user.history:
-                    row = [name, entry.timestamp, entry.exercise, entry.result]
-                    for k in meta_keys:
-                        val = entry.metadata.get(k, "") if entry.metadata else ""
-                        row.append(val)
-                    writer.writerow(row)
-
-                # Personal bests sheet
-                if user.personal_bests:
-                    writer.writerow([])
-                    writer.writerow(["Personal Bests"])
-                    writer.writerow([
-                        "Exercise", "Score", "Total", "Percentage", "Date",
-                    ])
-                    for exercise, data in user.personal_bests.items():
-                        writer.writerow([
-                            exercise, data["score"], data["total"],
-                            f"{data['pct']}%", data.get("date", ""),
-                        ])
-
-                # Summary
-                writer.writerow([])
-                writer.writerow(["Summary"])
-                writer.writerow(["Participant", name])
-                writer.writerow(["Total XP", user.xp])
-                writer.writerow(["Level", user.xp // 1000 + 1])
-                writer.writerow(["Sessions", len(user.history)])
-                writer.writerow(["Exported", datetime.now().isoformat()])
+                write_csv(f, dataset)
 
             QMessageBox.information(
                 self, tr("stats.exported"),
                 tr("stats.exported_msg",
                    file=os.path.basename(path),
                    sessions=len(user.history),
-                   fields=len(meta_keys)),
+                   fields=len({
+                       key
+                       for session in dataset["sessions"]
+                       for key in session["metrics"]
+                   })),
             )
         except OSError as e:
             QMessageBox.critical(
@@ -972,24 +946,19 @@ class StatsScreen(BaseScreen):
         if not path:
             return
         try:
-            data = {
-                "participant": name,
-                "xp": user.xp,
-                "level": user.xp // 1000 + 1,
-                "streak": user.streak,
-                "sessions": len(user.history),
-                "personal_bests": user.personal_bests,
-                "history": [
-                    {
-                        "timestamp": e.timestamp,
-                        "exercise": e.exercise,
-                        "result": e.result,
-                        "metadata": e.metadata if e.metadata else {},
-                    }
-                    for e in user.history
-                ],
-                "exported_at": datetime.now().isoformat(),
-            }
+            data = build_dataset(
+                participant_id=user.participant_id,
+                participant_label=(
+                    None if self._anon_check.isChecked() else user.name
+                ),
+                history=user.history,
+                profile_summary={
+                    "xp": user.xp,
+                    "level": user.xp // 1000 + 1,
+                    "streak": user.streak,
+                    "personal_bests": user.personal_bests,
+                },
+            )
             with open(path, "w", encoding="utf-8") as f:
                 json.dump(data, f, indent=2, ensure_ascii=False)
             QMessageBox.information(

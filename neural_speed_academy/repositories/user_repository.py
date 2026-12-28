@@ -9,7 +9,7 @@ import os
 from typing import Optional
 
 from neural_speed_academy.config import USER_DATA_CONFIG
-from neural_speed_academy.state import UserProfile
+from neural_speed_academy.state import PROFILE_SCHEMA_VERSION, UserProfile
 from neural_speed_academy.repositories.base import UserRepositoryInterface
 
 logger = logging.getLogger(__name__)
@@ -86,7 +86,20 @@ class JsonUserRepository(UserRepositoryInterface):
         data = self._load_all()
         if name not in data:
             return None
-        return UserProfile.from_dict(data[name])
+        stored = data[name]
+        user = UserProfile.from_dict(stored)
+        stored_version = stored.get("profile_schema_version", 0)
+        if (
+            not isinstance(stored_version, int)
+            or stored_version < PROFILE_SCHEMA_VERSION
+            or not stored.get("participant_id")
+            or any(
+                not isinstance(item, dict) or not item.get("session_id")
+                for item in stored.get("history", [])
+            )
+        ):
+            self.save(user)
+        return user
 
     def save(self, user: UserProfile) -> None:
         """Save or update a user profile."""
@@ -139,7 +152,6 @@ class JsonUserRepository(UserRepositoryInterface):
         user.add_history(
             exercise=exercise,
             result=result,
-            max_entries=USER_DATA_CONFIG["max_history_entries"],
         )
         self.save(user)
 

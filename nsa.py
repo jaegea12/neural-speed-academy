@@ -29,7 +29,7 @@ def _set_timer_resolution():
     """Request 1ms timer resolution on Windows for smooth animations.
 
     Windows defaults to ~15.6ms granularity, causing jitter in QTimer-
-    based animations (MOT at 16ms, priming pursuit at 20ms). Returns a
+    based animations (MOT and priming pursuit at 16ms). Returns a
     cleanup function to restore the default on exit.
     """
     if sys.platform != "win32":
