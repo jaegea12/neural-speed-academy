@@ -84,13 +84,13 @@ class BaseMenuScreen(BaseScreen):
             scroll_alignment = Qt.AlignmentFlag.AlignHCenter
         if center_content:
             scroll_alignment |= Qt.AlignmentFlag.AlignVCenter
-            cl.setAlignment(
-                Qt.AlignmentFlag.AlignHCenter | Qt.AlignmentFlag.AlignVCenter
-            )
+            cl.setAlignment(Qt.AlignmentFlag.AlignHCenter)
         if content_max_width is not None or center_content:
             scroll.setAlignment(scroll_alignment)
         cl.setContentsMargins(30, 20, 30, 20)
         cl.setSpacing(10)
+        if center_content:
+            cl.insertStretch(0, 2)
 
         # Title row with guide button
         title_row = QHBoxLayout()
@@ -208,7 +208,9 @@ class BaseMenuScreen(BaseScreen):
         columns.addLayout(right, right_stretch)
 
         cl.addLayout(columns)
-        if not center_content:
+        if center_content:
+            cl.addStretch(3)
+        else:
             cl.addStretch()
 
         # Restore last-used config or fall back to default preset
