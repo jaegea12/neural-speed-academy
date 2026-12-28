@@ -49,6 +49,7 @@ class BaseMenuScreen(BaseScreen):
         column_spacing: int = 40,
         preset_button_height: int = 38,
         option_button_height: int = 36,
+        subtle_preset_colors: bool = False,
     ) -> None:
         """Build a two-panel config screen.
 
@@ -70,6 +71,7 @@ class BaseMenuScreen(BaseScreen):
             column_spacing: Gap between the two panels.
             preset_button_height: Height of each left-panel choice.
             option_button_height: Height of each right-panel choice.
+            subtle_preset_colors: Use difficulty colors as accents instead of fills.
         """
         from neural_speed_academy.screens.base import make_scroll_area
 
@@ -162,6 +164,7 @@ class BaseMenuScreen(BaseScreen):
         self._tp_param_buttons: dict[str, dict] = {}
         self._tp_param_values: dict[str, object] = {}
         self._tp_params = params
+        self._tp_subtle_preset_colors = subtle_preset_colors
 
         for header, param_key, options, default in params:
             hdr = QLabel(header)
@@ -251,7 +254,23 @@ class BaseMenuScreen(BaseScreen):
         for i, btn in enumerate(self._tp_preset_buttons):
             color_key = self._difficulty_color(i, total)
             base_color = c[color_key]
-            if i == idx:
+            if self._tp_subtle_preset_colors and i == idx:
+                btn.setStyleSheet(
+                    f"QPushButton {{ background-color: {c['card']}; "
+                    f"color: {c['fg']}; border: 2px solid {c['fg']}; "
+                    f"border-left: 6px solid {base_color}; "
+                    f"padding: 6px 14px; border-radius: 4px; "
+                    f"font-weight: bold; }}"
+                )
+            elif self._tp_subtle_preset_colors:
+                btn.setStyleSheet(
+                    f"QPushButton {{ background-color: {c['card']}; "
+                    f"color: {c['fg']}; border: 1px solid {c['muted']}; "
+                    f"border-left: 6px solid {base_color}; "
+                    f"padding: 6px 14px; border-radius: 4px; }}"
+                    f"QPushButton:hover {{ border-color: {base_color}; }}"
+                )
+            elif i == idx:
                 # Selected: full colour + thick contrasting border
                 btn.setStyleSheet(
                     f"QPushButton {{ background-color: {base_color}; "
@@ -1177,6 +1196,7 @@ class SplitAttentionMenuScreen(BaseMenuScreen):
             column_spacing=32,
             preset_button_height=42,
             option_button_height=42,
+            subtle_preset_colors=True,
         )
 
     def _tp_launch(self, exercise_cls) -> None:
