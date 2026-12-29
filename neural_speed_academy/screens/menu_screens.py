@@ -44,6 +44,12 @@ class BaseMenuScreen(BaseScreen):
         left_stretch: int = 1,
         right_stretch: int = 1,
         subtitle: str | None = None,
+        content_max_width: int | None = None,
+        center_content: bool = False,
+        column_spacing: int = 40,
+        preset_button_height: int = 38,
+        option_button_height: int = 36,
+        subtle_preset_colors: bool = False,
     ) -> None:
         """Build a two-panel config screen.
 
@@ -60,6 +66,12 @@ class BaseMenuScreen(BaseScreen):
             default_preset: Index of the initially selected preset.
             left_stretch: Stretch factor for the left panel.
             right_stretch: Stretch factor for the right panel.
+            content_max_width: Optional maximum width for the menu content.
+            center_content: Center content when it is shorter than the viewport.
+            column_spacing: Gap between the two panels.
+            preset_button_height: Height of each left-panel choice.
+            option_button_height: Height of each right-panel choice.
+            subtle_preset_colors: Use difficulty colors as accents instead of fills.
         """
         from neural_speed_academy.screens.base import make_scroll_area
 
@@ -68,8 +80,19 @@ class BaseMenuScreen(BaseScreen):
         self.add_nav_bar()
 
         scroll, container, cl = make_scroll_area(self._layout)
+        scroll_alignment = Qt.AlignmentFlag.AlignLeft
+        if content_max_width is not None:
+            container.setMaximumWidth(content_max_width)
+            scroll_alignment = Qt.AlignmentFlag.AlignHCenter
+        if center_content:
+            scroll_alignment |= Qt.AlignmentFlag.AlignVCenter
+            cl.setAlignment(Qt.AlignmentFlag.AlignHCenter)
+        if content_max_width is not None or center_content:
+            scroll.setAlignment(scroll_alignment)
         cl.setContentsMargins(30, 20, 30, 20)
         cl.setSpacing(10)
+        if center_content:
+            cl.insertStretch(0, 2)
 
         # Title row with guide button
         title_row = QHBoxLayout()
@@ -101,7 +124,7 @@ class BaseMenuScreen(BaseScreen):
 
         # Two-column layout
         columns = QHBoxLayout()
-        columns.setSpacing(40)
+        columns.setSpacing(column_spacing)
         columns.setContentsMargins(20, 0, 20, 0)
 
         # ── Left panel: presets ──
@@ -122,7 +145,7 @@ class BaseMenuScreen(BaseScreen):
             color_key = self._difficulty_color(i, len(presets))
             btn = QPushButton(preset_label)
             btn.setFont(make_qfont("menu_btn"))
-            btn.setFixedHeight(38)
+            btn.setFixedHeight(preset_button_height)
             btn.setCursor(Qt.CursorShape.PointingHandCursor)
             btn.clicked.connect(
                 lambda _, idx=i: self._tp_select_preset(idx)
@@ -130,7 +153,8 @@ class BaseMenuScreen(BaseScreen):
             left.addWidget(btn)
             self._tp_preset_buttons.append(btn)
 
-        left.addStretch()
+        if not center_content:
+            left.addStretch()
         columns.addLayout(left, left_stretch)
 
         # ── Right panel: adjustable parameters ──
@@ -140,6 +164,7 @@ class BaseMenuScreen(BaseScreen):
         self._tp_param_buttons: dict[str, dict] = {}
         self._tp_param_values: dict[str, object] = {}
         self._tp_params = params
+        self._tp_subtle_preset_colors = subtle_preset_colors
 
         for header, param_key, options, default in params:
             hdr = QLabel(header)
@@ -154,7 +179,7 @@ class BaseMenuScreen(BaseScreen):
             for opt_label, opt_value in options:
                 btn = QPushButton(opt_label)
                 btn.setFont(make_qfont("btn_sm"))
-                btn.setFixedHeight(36)
+                btn.setFixedHeight(option_button_height)
                 btn.setCursor(Qt.CursorShape.PointingHandCursor)
                 btn.clicked.connect(
                     lambda _, k=param_key, v=opt_value: self._tp_select_param(k, v)
@@ -181,11 +206,15 @@ class BaseMenuScreen(BaseScreen):
         )
         right.addWidget(start_btn, alignment=Qt.AlignmentFlag.AlignCenter)
 
-        right.addStretch()
+        if not center_content:
+            right.addStretch()
         columns.addLayout(right, right_stretch)
 
         cl.addLayout(columns)
-        cl.addStretch()
+        if center_content:
+            cl.addStretch(3)
+        else:
+            cl.addStretch()
 
         # Restore last-used config or fall back to default preset
         saved = theme_manager.get_exercise_config(type(self).__name__)
@@ -225,7 +254,23 @@ class BaseMenuScreen(BaseScreen):
         for i, btn in enumerate(self._tp_preset_buttons):
             color_key = self._difficulty_color(i, total)
             base_color = c[color_key]
-            if i == idx:
+            if self._tp_subtle_preset_colors and i == idx:
+                btn.setStyleSheet(
+                    f"QPushButton {{ background-color: {c['card']}; "
+                    f"color: {c['fg']}; border: 2px solid {c['fg']}; "
+                    f"border-left: 6px solid {base_color}; "
+                    f"padding: 6px 14px; border-radius: 4px; "
+                    f"font-weight: bold; }}"
+                )
+            elif self._tp_subtle_preset_colors:
+                btn.setStyleSheet(
+                    f"QPushButton {{ background-color: {c['card']}; "
+                    f"color: {c['fg']}; border: 1px solid {c['muted']}; "
+                    f"border-left: 6px solid {base_color}; "
+                    f"padding: 6px 14px; border-radius: 4px; }}"
+                    f"QPushButton:hover {{ border-color: {base_color}; }}"
+                )
+            elif i == idx:
                 # Selected: full colour + thick contrasting border
                 btn.setStyleSheet(
                     f"QPushButton {{ background-color: {base_color}; "
@@ -1146,6 +1191,12 @@ class SplitAttentionMenuScreen(BaseMenuScreen):
                 ], 15),
             ],
             default_preset=1,
+            content_max_width=1500,
+            center_content=True,
+            column_spacing=32,
+            preset_button_height=42,
+            option_button_height=42,
+            subtle_preset_colors=True,
         )
 
     def _tp_launch(self, exercise_cls) -> None:
