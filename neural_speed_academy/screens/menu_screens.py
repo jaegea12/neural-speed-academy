@@ -263,12 +263,16 @@ class BaseMenuScreen(BaseScreen):
                     f"font-weight: bold; }}"
                 )
             elif self._tp_subtle_preset_colors:
+                hover_bg = _color_shift(c["card"], 14)
                 btn.setStyleSheet(
                     f"QPushButton {{ background-color: {c['card']}; "
                     f"color: {c['fg']}; border: 1px solid {c['muted']}; "
                     f"border-left: 6px solid {base_color}; "
                     f"padding: 6px 14px; border-radius: 4px; }}"
-                    f"QPushButton:hover {{ border-color: {base_color}; }}"
+                    f"QPushButton:hover {{ background-color: {hover_bg}; "
+                    f"border: 2px solid {base_color}; "
+                    f"border-left: 6px solid {base_color}; "
+                    f"font-weight: bold; }}"
                 )
             elif i == idx:
                 # Selected: full colour + thick contrasting border
@@ -459,6 +463,12 @@ class EyespanMenuScreen(BaseMenuScreen):
                 ], 10),
             ],
             default_preset=1,
+            content_max_width=1500,
+            center_content=True,
+            column_spacing=32,
+            preset_button_height=42,
+            option_button_height=42,
+            subtle_preset_colors=True,
         )
 
     def _tp_launch(self, exercise_cls) -> None:
