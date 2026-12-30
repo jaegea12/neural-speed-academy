@@ -459,6 +459,12 @@ class EyespanMenuScreen(BaseMenuScreen):
                 ], 10),
             ],
             default_preset=1,
+            content_max_width=1500,
+            center_content=True,
+            column_spacing=32,
+            preset_button_height=42,
+            option_button_height=42,
+            subtle_preset_colors=True,
         )
 
     def _tp_launch(self, exercise_cls) -> None:
